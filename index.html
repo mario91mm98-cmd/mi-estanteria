@@ -1964,6 +1964,56 @@ function buildMyLibrary2(prev){
     return b}),...(DECO2[i]||[]).map(([k,o])=>D(k,o||{}))]}));
   const extra=(prev||[]).filter(b=>!used.has(b.id));if(extra.length)shelves.push({id:uid(),locked:false,items:extra});
   return shelves}
+/* v3-11: Star Wars y Malaz (primer libro de cada grupo de frente, el resto de canto) */
+const ZAHN='Timothy Zahn',KARP='Drew Karpyshyn',LUC='James Luceno',ERIK='Steven Erikson';
+// [título, autor, c=portada|g=lomo, alto, grosor, color, saga, nº, otros nombres]
+const SAGAS5=[
+ [['Darth Bane: Camino de destrucción',KARP,'c',22.5,2.8,'#2a1414','Star Wars: Darth Bane',1,['Camino de destrucción','Darth Bane 1 Camino de destrucción']],
+  ['Darth Bane: La regla de dos',KARP,'g',22.5,2.6,'#5a1a1a','Star Wars: Darth Bane',2,['Regla de dos','Darth Bane: Regla de dos','La regla de dos','Darth Bane 2 Regla de dos']],
+  ['Darth Bane: Dinastía del mal',KARP,'g',22.5,2.6,'#1d1d22','Star Wars: Darth Bane',3,['Dinastía del mal','Darth Bane 3 Dinastía del mal']],
+  ['Darth Plagueis',LUC,'c',22.5,3.6,'#3a1d2a','Star Wars: la caída de la República',1,[]],
+  ['Episodio III: La venganza de los Sith','Matthew Stover','g',22.5,2.6,'#3b2a1a','Star Wars: la caída de la República',2,['La venganza de los Sith','Star Wars: La venganza de los Sith','Episodio III La venganza de los Sith']],
+  ['Darth Vader: El señor oscuro',LUC,'g',22.5,2.8,'#141414','Star Wars: la caída de la República',3,['El señor oscuro','Darth Vader El señor oscuro']],
+  ['Kenobi','John Jackson Miller','g',22.5,3.0,'#c7a46a','Star Wars: la caída de la República',4,[]],
+  ['Los Lores Sith','Paul S. Kemp','g',22.5,2.4,'#6a1a1a','Star Wars: la caída de la República',5,['Lores Sith']],
+  ['Tarkin',LUC,'g',22.5,2.4,'#5d6670','Star Wars: la caída de la República',6,[]]],
+ [['El caos crece',ZAHN,'c',22.5,3.2,'#1f2f5a','Star Wars: Thrawn Ascendencia',1,['Thrawn Ascendencia: El caos crece','Thrawn: El caos crece']],
+  ['Bien común',ZAHN,'g',22.5,3.2,'#2a4a6a','Star Wars: Thrawn Ascendencia',2,['Thrawn Ascendencia: Bien común','Thrawn: Bien común']],
+  ['Mal menor',ZAHN,'g',22.5,4.0,'#3a2a5a','Star Wars: Thrawn Ascendencia',3,['Thrawn Ascendencia: Mal menor','Thrawn: Mal menor']],
+  ['Thrawn: Alianzas',ZAHN,'c',22.5,3.6,'#1c2a48','Star Wars: Thrawn',2,['Alianzas','Thrawn Alianzas']],
+  ['Thrawn: Traición',ZAHN,'g',22.5,3.0,'#24365e','Star Wars: Thrawn',3,['Traición','Thrawn Traición']]],
+ [['Heredero del Imperio',ZAHN,'c',22.5,3.2,'#1d2433','Star Wars: Trilogía de Thrawn',1,[]],
+  ['El resurgir de la Fuerza Oscura',ZAHN,'g',22.5,3.2,'#2c1d33','Star Wars: Trilogía de Thrawn',2,['El resurgir de la fuerza oscura']],
+  ['La última orden',ZAHN,'g',22.5,3.2,'#33241d','Star Wars: Trilogía de Thrawn',3,['La ultima orden']],
+  {deco:'velas'},{deco:'farol'}],
+ [['Los Jardines de la Luna',ERIK,'c',23.5,4.0,'#2b3a2a','Malaz: El Libro de los Caídos',1,['Jardines de la Luna']],
+  ['Las Puertas de la Casa de la Muerte',ERIK,'g',23.5,5.0,'#5a3a1a','Malaz: El Libro de los Caídos',2,['Las puertas de la casa de la muerte']],
+  ['Memorias de hielo',ERIK,'g',23.5,4.6,'#3a5a6a','Malaz: El Libro de los Caídos',3,[]],
+  ['La Casa de Cadenas',ERIK,'g',23.5,4.4,'#4a2a1a','Malaz: El Libro de los Caídos',4,['La casa de cadenas']],
+  ['Mareas de medianoche',ERIK,'g',23.5,4.6,'#1a2a4a','Malaz: El Libro de los Caídos',5,[]],
+  ['Los cazahuesos',ERIK,'g',23.5,4.8,'#6a5a3a','Malaz: El Libro de los Caídos',6,['Los cazadores de huesos']],
+  ['La tempestad del Segador',ERIK,'g',23.5,4.6,'#2a2a3a','Malaz: El Libro de los Caídos',7,['La tempestad del segador']],
+  ['Doblan por los mastines',ERIK,'g',23.5,4.8,'#5a1f1f','Malaz: El Libro de los Caídos',8,['Doblan por los mastines']],
+  ['Polvo de sueños',ERIK,'g',23.5,5.0,'#6a4a2a','Malaz: El Libro de los Caídos',9,[]],
+  ['El Dios Tullido',ERIK,'g',23.5,5.0,'#2a1a2a','Malaz: El Libro de los Caídos',10,['El dios tullido']]]];
+const normT5=t=>(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/star wars|\(.*?\)|\[.*?\]/g,'').replace(/[^a-z0-9ñ]+/g,' ').trim();
+function addSagas5(){
+  const KEEP=['status','rating','review','notes','desc','descOwn','avgRating','ratingsCount','ratingSrc','publisher','year','pages','isbn','genre','infoTried','added','readAt','log','progress','pagesApprox'];
+  const keys=new Map();SAGAS5.flat().forEach(e=>{if(Array.isArray(e))[e[0],...e[8]].forEach(n=>keys.set(normT5(n),e[0]))});
+  const prev={};// libros que ya tenías de estas sagas: se recolocan conservando tus datos
+  S.shelves.forEach(s=>{s.items=s.items.filter(it=>{if(it.type!=='book')return true;const k=keys.get(normT5(it.title));if(!k)return true;if(!prev[k])prev[k]=it;return false})});
+  const lastBook=S.shelves.reduce((a,s,i)=>s.items.some(x=>x.type==='book')?i:a,-1);
+  const rows=SAGAS5.map(row=>({id:uid(),locked:false,items:row.map(e=>{
+    if(!Array.isArray(e))return D(e.deco);
+    const [t,a,k,h,d,c,saga,n]=e,o=prev[t];
+    const ln=a.split(' '),last=ln.slice(-1)[0];
+    const b=newBook({title:t,author:a,h,t:d,w:Math.round(h*.66*10)/10,color:c,text:'',locked:true,font:'clasica',binding:'blanda',
+      finish:k==='g'?'papel':'brillo',style:k==='g'?'rotulo':'liso',mode:k==='c'?'cover':'spine',dir:'up',imgs:{},autoCover:true,spineArt:false,saga,sagaN:String(n)});
+    if(k==='g'){b.caps=false;b.italic=false;b.authorPos='b';b.spineAuthor=last+',\n'+ln.slice(0,-1).join(' ')}
+    if(o){KEEP.forEach(f=>{if(o[f]!==undefined&&o[f]!==''&&o[f]!==0)b[f]=o[f]});if(o.imgs){b.imgs=Object.assign({},o.imgs);if(b.imgs.cover)b.autoCover=false}}
+    return b})}));
+  S.shelves.splice(lastBook+1,0,...rows);
+  return rows.reduce((a,r)=>a+r.items.filter(x=>x.type==='book').length,0)}
 /* repone los libros de tu lista que falten (sin tocar el resto) */
 function restoreMissing(){const L=t=>(t||'').toLowerCase();const have=new Set(allBooks().map(b=>L(b.title)));const fresh=buildMyLibrary2([]);let n=0;
   MY_LIBRARY2.forEach((row,i)=>{const miss=row.filter(e=>!have.has(L(e.t)));if(!miss.length)return;
@@ -2165,7 +2215,7 @@ function pageStats(pg){const all=allBooks(),read=all.filter(b=>b.status==='leido
      <p>📏 Puestos en fila, tus libros ocupan <b>${(cm/100).toFixed(2).replace('.',',')} m</b> de estantería.</p>
      ${tallest?`<p>🗼 El más alto es <b>${esc(tallest.title)}</b> (${fmt(tallest.h)} cm).</p>`:''}
      <p>📚 Tienes <b>${new Set(all.map(b=>b.author).filter(Boolean)).size}</b> autores distintos${all.some(b=>b.saga)?` y <b>${new Set(all.map(b=>b.saga).filter(Boolean)).size}</b> sagas`:''}.</p></div></section>`}
-const APP_VER='3-10';
+const APP_VER='3-11';
 function pageProfile(pg){const s=S.settings;
   pg.innerHTML=`<div class="phead"><h1>Perfil</h1><div class="sub">Tus ajustes · versión ${APP_VER}</div></div>
    <section class="form"><label class="lbl">Tu nombre</label><input type="text" id="pfN" value="${esc(s.name||'')}" placeholder="Cómo quieres que te salude">
@@ -2255,6 +2305,8 @@ let rT;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{const 
   if(!S.settings.myLib2){const old=JSON.stringify(S),first=!S.settings.myLib1;
     S.shelves=buildMyLibrary2(first?[]:allBooks());Object.assign(S.settings,{myLib1:true,myLib2:true,myLib3:true,myLib4:true,shelfW:62,shelfH:27,theme:'cuento'},themeSettings('cuento'));
     setTimeout(()=>toast(first?'He colocado tus 63 libros':'Estantería actualizada con tus portadas',()=>{S=JSON.parse(old);S.settings.myLib1=true;S.settings.myLib2=true;S.settings.myLib3=true;save();render()}),400)}
+  if(!S.settings.myLib5){S.settings.myLib5=true;const old=JSON.stringify(S);const n=addSagas5();
+    setTimeout(()=>toast(`He colocado ${n} libros de Star Wars y Malaz`,()=>{S=JSON.parse(old);S.settings.myLib5=true;save();render()}),2200)}
   allBooks().forEach(b=>applyInfo(b));
   {const MP=window.MIS_PORTADAS||{};const MPL={};Object.keys(MP).forEach(k=>MPL[k.toLowerCase()]=k);
    allBooks().forEach(b=>{const k=MPL[(b.title||'').toLowerCase()];if(!k||(b.mpOff||[]).includes(MP[k].f))return;b.imgs=b.imgs||{};
