@@ -1838,6 +1838,17 @@ async function fetchInfo(b){
 function starsAvg(v){const p=clamp(v/5*100,0,100);return `<span class="st5" style="--p:${p}%">★★★★★</span>`}
 /* fichas de tus libros: páginas aproximadas (edición española habitual) y sinopsis breve escrita para la app */
 const BOOK_INFO={
+'yo, julia':[700,'Roma, año 192. El emperador Cómodo ha muerto asesinado y cinco hombres se disputan el trono. Julia Domna, esposa de uno de ellos, Septimio Severo, decide que no se quedará mirando: con inteligencia y valor lucha por el poder en un mundo de hombres.'],
+'y julia retó a los dioses':[860,'Julia Domna ya es emperatriz, pero sus dos hijos, Antonino y Geta, se odian y amenazan con destruir la dinastía. Entre conspiraciones, guerras y enfermedad, Julia se enfrenta a todos, incluso a los dioses, para salvar lo que ha construido.'],
+'the will of the many':[630,'En la República, todos ceden parte de su voluntad a los de arriba en una gran pirámide de poder. Vis Telimus, huérfano y rebelde que esconde su pasado, entra en la élite de la Academia de Catenan para espiar. Primer libro de la saga Hierarchy (en inglés).'],
+'the strength of the few':[720,'Vis sigue con sus secretos y su misión tras lo ocurrido en la Academia, mientras la República se tambalea y salen a la luz verdades sobre la Voluntad y el mundo. Segundo libro de la saga Hierarchy (en inglés).'],
+'la plegaria de la calle':[540,'En Guerdon, una ciudad de alquimistas, sacerdotes y monstruos, tres ladrones (un huérfano, una joven con un don extraño y un hombre que se convierte en piedra) se ven envueltos en un golpe que sale mal y en una guerra entre dioses.'],
+'los santos de sombra':[560,'La guerra de los dioses amenaza Guerdon, que ahora vende armas a ambos bandos. Un espía de Haith, una santa de una fe muerta y la policía de la ciudad se cruzan en una carrera por una nueva arma divina. Segundo libro de El legado de la Piedra Negra.'],
+'el dios caído':[560,'Guerdon ha cambiado tras el milagro de los santos y la ciudad está partida en dos. Rasce, un ladrón con un dios muerto dentro, vuelve para cobrar una deuda, mientras la guerra divina llega a sus puertas. Cierre de El legado de la Piedra Negra.'],
+'el trono de huesos de dragón':[800,'Simon, un pinche de cocina del castillo Hayholt, aprende con el doctor Morgenes mientras el viejo rey Prester John agoniza. Su muerte desata la guerra entre sus hijos y despierta un antiguo mal del norte. Primer libro de Añoranzas y pesares.'],
+'la roca del adiós':[720,'Simon y sus compañeros huyen por un reino en guerra buscando las tres grandes espadas que podrían detener al Rey de la Tormenta, mientras la princesa Miriamele intenta reunir aliados. Segundo libro de Añoranzas y pesares.'],
+'a través del nido de ghants':[640,'Los aliados de Josua se preparan para la guerra en Sesuad\'ra mientras Miriamele viaja en secreto hacia el sur y Simon busca la última de las espadas. Primera parte del cierre de Añoranzas y pesares.'],
+'la torre del ángel verde':[680,'Todos los caminos llevan a Hayholt, donde la Torre del Ángel Verde guarda el secreto final del Rey de la Tormenta. Simon, Miriamele y Josua se juegan el destino de Osten Ard. Final de Añoranzas y pesares.'],
 'juego de tronos':[800,'En los Siete Reinos los veranos y los inviernos duran años, y se acerca uno muy largo. Eddard Stark deja el norte para servir al rey Robert como su Mano y se ve atrapado en las intrigas de la corte, mientras al otro lado del mar la última heredera de los Targaryen planea recuperar el trono y en el Muro algo antiguo despierta.'],
 'choque de reyes':[880,'Tras la muerte del rey, varios pretendientes reclaman el Trono de Hierro y Poniente se desangra en la guerra de los cinco reyes. Los Stark, separados y en peligro, luchan por sobrevivir; Tyrion intenta gobernar Desembarco del Rey y un cometa rojo cruza el cielo como un mal presagio.'],
 'tormenta de espadas':[1150,'La guerra entra en su fase más cruel: las alianzas se rompen, los ejércitos se desgastan y nadie está a salvo. Mientras en el sur se celebran bodas y juicios, más allá del Muro los salvajes avanzan y Daenerys reúne un ejército en las ciudades esclavistas.'],
@@ -2024,13 +2035,27 @@ const SAGAS5=[
   ['Polvo de sueños',ERIK,'g',23.5,5.0,'#6a4a2a','Malaz: El Libro de los Caídos',9,[]],
   ['El Dios Tullido',ERIK,'g',23.5,5.0,'#2a1a2a','Malaz: El Libro de los Caídos',10,['El dios tullido']]]];
 const normT5=t=>(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/star wars|\(.*?\)|\[.*?\]/g,'').replace(/[^a-z0-9ñ]+/g,' ').trim();
-function addSagas5(){
+/* v3-13: Posteguillo, Islington, Hanrahan y Tad Williams */
+const POSTE='Santiago Posteguillo',ISL='James Islington',HAN='Gareth Hanrahan',TADW='Tad Williams';
+const SAGAS6=[
+ [['Yo, Julia',POSTE,'c',23,4.2,'#6a1f1f','Julia Domna',1,['Yo Julia']],
+  ['Y Julia retó a los dioses',POSTE,'g',23,4.6,'#3a1a2a','Julia Domna',2,['Y Julia reto a los dioses']],
+  ['The Will of the Many',ISL,'c',23.5,4.4,'#2a2f3a','Hierarchy',1,['La voluntad de los muchos','Will of the Many']],
+  ['The Strength of the Few',ISL,'g',23.5,4.8,'#5a4a2a','Hierarchy',2,['La fuerza de los pocos','Strength of the Few']],{deco:'velas'}],
+ [['La plegaria de la calle',HAN,'c',23,3.6,'#1f2a2a','El legado de la Piedra Negra',1,['La plegaria de la calle (versión española)','The Gutter Prayer']],
+  ['Los santos de Sombra',HAN,'g',23,3.8,'#2a1f3a','El legado de la Piedra Negra',2,['The Shadow Saint']],
+  ['El dios caído',HAN,'g',23,3.8,'#3a2a1a','El legado de la Piedra Negra',3,['The Broken God']],{deco:'farol'}],
+ [['El Trono de Huesos de Dragón',TADW,'c',23,4.6,'#2a3a5a','Añoranzas y pesares',1,['El trono de huesos de dragon','The Dragonbone Chair']],
+  ['La roca del adiós',TADW,'g',23,4.4,'#4a3a2a','Añoranzas y pesares',2,['La roca del adios','Stone of Farewell']],
+  ['A través del nido de ghants',TADW,'g',23,4.2,'#2a4a3a','Añoranzas y pesares',3,['A traves del nido de ghants']],
+  ['La Torre del Ángel Verde',TADW,'g',23,4.6,'#1f4a2f','Añoranzas y pesares',4,['La torre del angel verde','To Green Angel Tower']],{deco:'vela'}]];
+function addSagas5(L){L=L||SAGAS5;
   const KEEP=['status','rating','review','notes','desc','descOwn','avgRating','ratingsCount','ratingSrc','publisher','year','pages','isbn','genre','infoTried','added','readAt','log','progress','pagesApprox'];
-  const keys=new Map();SAGAS5.flat().forEach(e=>{if(Array.isArray(e))[e[0],...e[8]].forEach(n=>keys.set(normT5(n),e[0]))});
+  const keys=new Map();L.flat().forEach(e=>{if(Array.isArray(e))[e[0],...e[8]].forEach(n=>keys.set(normT5(n),e[0]))});
   const prev={};// libros que ya tenías de estas sagas: se recolocan conservando tus datos
   S.shelves.forEach(s=>{s.items=s.items.filter(it=>{if(it.type!=='book')return true;const k=keys.get(normT5(it.title));if(!k)return true;if(!prev[k])prev[k]=it;return false})});
   const lastBook=S.shelves.reduce((a,s,i)=>s.items.some(x=>x.type==='book')?i:a,-1);
-  const rows=SAGAS5.map(row=>({id:uid(),locked:false,items:row.map(e=>{
+  const rows=L.map(row=>({id:uid(),locked:false,items:row.map(e=>{
     if(!Array.isArray(e))return D(e.deco);
     const [t,a,k,h,d,c,saga,n]=e,o=prev[t];
     const ln=a.split(' '),last=ln.slice(-1)[0];
@@ -2242,7 +2267,7 @@ function pageStats(pg){const all=allBooks(),read=all.filter(b=>b.status==='leido
      <p>📏 Puestos en fila, tus libros ocupan <b>${(cm/100).toFixed(2).replace('.',',')} m</b> de estantería.</p>
      ${tallest?`<p>🗼 El más alto es <b>${esc(tallest.title)}</b> (${fmt(tallest.h)} cm).</p>`:''}
      <p>📚 Tienes <b>${new Set(all.map(b=>b.author).filter(Boolean)).size}</b> autores distintos${all.some(b=>b.saga)?` y <b>${new Set(all.map(b=>b.saga).filter(Boolean)).size}</b> sagas`:''}.</p></div></section>`}
-const APP_VER='3-12';
+const APP_VER='3-13';
 function pageProfile(pg){const s=S.settings;
   pg.innerHTML=`<div class="phead"><h1>Perfil</h1><div class="sub">Tus ajustes · versión ${APP_VER}</div></div>
    <section class="form"><label class="lbl">Tu nombre</label><input type="text" id="pfN" value="${esc(s.name||'')}" placeholder="Cómo quieres que te salude">
@@ -2334,6 +2359,8 @@ let rT;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{const 
     setTimeout(()=>toast(first?'He colocado tus 63 libros':'Estantería actualizada con tus portadas',()=>{S=JSON.parse(old);S.settings.myLib1=true;S.settings.myLib2=true;S.settings.myLib3=true;save();render()}),400)}
   if(!S.settings.myLib5){S.settings.myLib5=true;const old=JSON.stringify(S);const n=addSagas5();
     setTimeout(()=>toast(`He colocado ${n} libros de Star Wars y Malaz`,()=>{S=JSON.parse(old);S.settings.myLib5=true;save();render()}),2200)}
+  if(!S.settings.myLib6){S.settings.myLib6=true;const old=JSON.stringify(S);const n=addSagas5(SAGAS6);
+    setTimeout(()=>toast(`He colocado ${n} libros nuevos: Julia, Islington, Hanrahan y Tad Williams`,()=>{S=JSON.parse(old);S.settings.myLib6=true;save();render()}),2600)}
   allBooks().forEach(b=>applyInfo(b));
   {const MP=window.MIS_PORTADAS||{};const MPL={};Object.keys(MP).forEach(k=>MPL[k.toLowerCase()]=k);
    allBooks().forEach(b=>{const k=MPL[(b.title||'').toLowerCase()];if(!k||(b.mpOff||[]).includes(MP[k].f))return;b.imgs=b.imgs||{};
