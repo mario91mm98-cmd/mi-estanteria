@@ -1459,13 +1459,12 @@ function shelfSelect(cur){return `<select id="shSel">${S.shelves.map((s,i)=>`<op
 
 /* ---------- añadir: buscador ---------- */
 function openAdd(shelfId){
-  shelfId=shelfId||S.shelves[0].id;
   const sh=openSheet(`<h2>Añadir libro</h2>
    <div style="display:flex;gap:8px"><input type="search" id="q" placeholder="Título, autor o ISBN" enterkeyhint="search" autocomplete="off"><button class="btn pri" id="qGo">Buscar</button></div>
    <p class="hint" style="margin:8px 2px 0">Busca en Google Books y se añade con su portada. Si no aparece, añádelo a mano.</p>
    <div id="results" style="margin-top:8px"></div>
    <div class="act"><button class="btn grow" id="manual">✍️ Añadir a mano</button><button class="btn" id="scanCover">📷 Foto de la portada</button></div>
-   <label class="lbl">Se colocará en</label>${shelfSelect(shelfId)}`);
+   <label class="lbl">Se colocará en</label>${shelfSelect(shelfId).replace('<select id="shSel">',`<select id="shSel"><option value="end" ${shelfId?'':'selected'}>Al final, junto al último libro</option>`)}`);
   const go=()=>doSearch($('#q',sh).value.trim(),$('#results',sh),r=>{addFromResult(r,$('#shSel',sh).value)});
   $('#qGo',sh).onclick=go;$('#q',sh).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
   $('#manual',sh).onclick=()=>{const b=newBook({title:$('#q',sh).value.trim()});b.text=readable(b.color);placeNew(b,$('#shSel',sh).value);openEditor(b,true)};
@@ -1499,7 +1498,21 @@ async function addFromResult(r,shelfId){
   else b.text=readable(b.color);
   placeNew(b,shelfId);save();render();openEditor(b,true);
   setTimeout(()=>scrollToItem(b.id),300)}
-function placeNew(b,shelfId){const sh=S.shelves.find(s=>s.id===shelfId)||S.shelves[0];sh.items.push(b);save()}
+/* v3-15: por defecto, un libro nuevo va justo detrás del último libro de la última balda con libros; si no cabe, a la balda siguiente (vacía o nueva) */
+function rowCm(items){let a=0,st=0;items.forEach(i=>{if(i.type==='book'&&i.mode==='lying'){a+=Math.max(0,i.h-st);st=Math.max(st,i.h)}else{a+=itemCm(i);st=0}});return a+items.length/PX}
+const rowFits=items=>rowCm(items)<=(S.settings.shelfW||62);
+function placeNew(b,shelfId){
+  placeNew.end=null;let sh=S.shelves.find(s=>s.id===shelfId);
+  if(sh){sh.items.push(b);save();return}
+  const li=S.shelves.reduce((a,s,i)=>s.items.some(x=>x.type==='book')?i:a,-1);
+  if(li<0)S.shelves[0].items.push(b);
+  else{sh=S.shelves[li];
+    if(rowFits([...sh.items,b]))sh.items.splice(sh.items.reduce((a,x,i)=>x.type==='book'?i:a,-1)+1,0,b);
+    else{let nx=S.shelves[li+1];if(!nx||!rowFits([...nx.items,b])){nx={id:uid(),locked:false,items:[]};S.shelves.splice(li+1,0,nx)}nx.items.push(b)}}
+  placeNew.end=b.id;save()}
+/* al pulsar Listo: si se ha agrandado y ya no cabe junto a los demás, pasa a la balda siguiente en vez de encogerlos */
+function settleNew(b){if(placeNew.end!==b.id)return;placeNew.end=null;const f=findItem(b.id);
+  if(f&&f.shelf.items.some(x=>x.type==='book'&&x!==b)&&!rowFits(f.shelf.items)){f.shelf.items.splice(f.index,1);placeNew(b);placeNew.end=null}}
 function scrollToItem(id){const el=$(`.item[data-id="${id}"]`);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center',inline:'center'})}
 
 /* ---------- ficha ---------- */
@@ -1595,12 +1608,12 @@ function openEditor(b,isNew,tab='tamano'){
       bind('#dT','title');bind('#dA','author');bind('#dS','saga');bind('#dN','sagaN');bind('#dG','genre');bind('#dY','year');bind('#dP','pages');bind('#dNo','notes');
       $('#dSt',P).onchange=e=>{b.status=e.target.value;if(b.status==='leido'&&!b.readAt)b.readAt=Date.now();save()};
       $('#dR',P).onclick=e=>{const v=+e.target.dataset.v;if(!v)return;b.rating=b.rating===v?0:v;$$('#dR span',P).forEach(s=>s.classList.toggle('on',+s.dataset.v<=b.rating));save()};
-      $('#shSel',P).onchange=e=>{const f=findItem(b.id);f.shelf.items.splice(f.index,1);S.shelves.find(s=>s.id===e.target.value).items.push(b);save();render()}}};
+      $('#shSel',P).onchange=e=>{placeNew.end=null;const f=findItem(b.id);f.shelf.items.splice(f.index,1);S.shelves.find(s=>s.id===e.target.value).items.push(b);save();render()}}};
   $('#etabs',sh).onclick=e=>{const x=e.target.closest('button');if(x)pane(x.dataset.t)};
   $('#eDel',sh).onclick=()=>{closeSheet();removeItem(b.id)};
   $('#eLock',sh).onclick=e=>{b.locked=!b.locked;e.target.textContent=b.locked?'🔒':'🔓';toast(b.locked?'Fijado: no se moverá al ordenar ni al añadir libros':'Ya no está fijado');save();refreshItem(b.id)};
   $('#eX',sh).onclick=()=>$('#eOk',sh).click();
-  $('#eOk',sh).onclick=()=>{clearTimeout(commitT);clearTimeout(ruT);ruIds.clear();save();closeSheet();requestAnimationFrame(()=>setTimeout(render,0));if(isNew)toast('Libro añadido a la estantería')};
+  $('#eOk',sh).onclick=()=>{clearTimeout(commitT);clearTimeout(ruT);ruIds.clear();if(isNew)settleNew(b);save();closeSheet();requestAnimationFrame(()=>setTimeout(()=>{render();if(isNew)scrollToItem(b.id)},0));if(isNew)toast('Libro añadido a la estantería')};
   pane(tab);up()}
 const fmt=v=>(+v).toFixed(1).replace('.',',');
 function modeIcon(m){const c='#c9a26a';if(m==='spine')return `<i style="width:9px;height:40px;background:${c};border-radius:2px"></i><i style="width:7px;height:34px;background:#8c5a3a;border-radius:2px"></i><i style="width:10px;height:44px;background:#e8dcc0;border-radius:2px"></i>`;
@@ -2316,7 +2329,7 @@ function pageStats(pg){const all=allBooks(),read=all.filter(b=>b.status==='leido
      <p>📏 Puestos en fila, tus libros ocupan <b>${(cm/100).toFixed(2).replace('.',',')} m</b> de estantería.</p>
      ${tallest?`<p>🗼 El más alto es <b>${esc(tallest.title)}</b> (${fmt(tallest.h)} cm).</p>`:''}
      <p>📚 Tienes <b>${new Set(all.map(b=>b.author).filter(Boolean)).size}</b> autores distintos${all.some(b=>b.saga)?` y <b>${new Set(all.map(b=>b.saga).filter(Boolean)).size}</b> sagas`:''}.</p></div></section>`}
-const APP_VER='3-14';
+const APP_VER='3-15';
 function pageProfile(pg){const s=S.settings;
   pg.innerHTML=`<div class="phead"><h1>Perfil</h1><div class="sub">Tus ajustes · versión ${APP_VER}</div></div>
    <section class="form"><label class="lbl">Tu nombre</label><input type="text" id="pfN" value="${esc(s.name||'')}" placeholder="Cómo quieres que te salude">
