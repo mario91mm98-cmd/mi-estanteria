@@ -1340,7 +1340,7 @@ let ruT=null,ruIds=new Set(),ruFull=false;
 function refreshItem(id,full){ruIds.add(id);ruFull=ruFull||!!full;clearTimeout(ruT);ruT=setTimeout(()=>{const ids=[...ruIds],f0=ruFull;ruIds.clear();ruFull=false;
   if(f0)return render();
   for(const id of ids){const el=$(`.item[data-id="${id}"]`),f=findItem(id);if(!el||!f||el.parentElement.classList.contains('stackc')||(f.item.type==='book'&&f.item.mode==='lying'))return render();
-    const n=itemEl(f.item);['index','start','end'].forEach(k=>{if(el.dataset[k]!==undefined)n.dataset[k]=el.dataset[k]});el.replaceWith(n)}},140)}
+    const n=itemEl(f.item);['index','start','end'].forEach(k=>{if(el.dataset[k]!==undefined)n.dataset[k]=el.dataset[k]});el.replaceWith(n)}fitRows()},140)}
 function fitRows(){$$('.row').forEach(r=>{const kids=[...r.children].filter(k=>k.classList.contains('item')||k.classList.contains('stackc'));kids.forEach(k=>k.style.zoom='');
   const need=r.scrollWidth,have=r.clientWidth;if(need>have+1){const z=Math.max(.5,(have-2)/need);kids.forEach(k=>k.style.zoom=z)}})}
 let editing=false,tool='move';
@@ -1382,7 +1382,7 @@ function shelfAction(a,si){
   if(a==='up'&&si>0)[S.shelves[si-1],S.shelves[si]]=[S.shelves[si],S.shelves[si-1]];
   if(a==='down'&&si<S.shelves.length-1)[S.shelves[si+1],S.shelves[si]]=[S.shelves[si],S.shelves[si+1]];
   if(a==='del'){if(S.shelves.length<=1)return toast('Tiene que quedar al menos una balda');const nb=sh.items.filter(i=>i.type==='book').length;
-    if(nb&&shelfAction.armed!==sh.id){shelfAction.armed=sh.id;setTimeout(()=>{if(shelfAction.armed===sh.id)shelfAction.armed=null},3500);return toast(`Esta balda tiene ${nb} libros. Pulsa ✕ otra vez para quitarla`)}shelfAction.armed=null;const r=S.shelves.splice(si,1)[0];toast('Balda quitada',()=>{S.shelves.splice(si,0,r);save();render()})}
+    if(nb&&shelfAction.armed!==sh.id){shelfAction.armed=sh.id;setTimeout(()=>{if(shelfAction.armed===sh.id)shelfAction.armed=null},3500);return toast(`Esta balda tiene ${nb} libros. Pulsa ✕ otra vez para quitarla`)}shelfAction.armed=null;const r=S.shelves.splice(si,1)[0];toTrash(r.items);toast('Balda quitada',()=>{S.shelves.splice(si,0,r);outTrash(r.items);save();render()})}
   save();render()}
 
 /* ======================= modo edición ======================= */
@@ -1438,7 +1438,10 @@ window.addEventListener('pointerup',()=>{
   const dest=S.shelves.find(s=>s.id===d.target.shelf);let idx=d.target.index;f.shelf.items.splice(f.index,1);if(dest===f.shelf&&idx>f.index)idx--;dest.items.splice(idx,0,f.item);save();render()});
 window.addEventListener('pointercancel',()=>{clearTimeout(lpT);if(drag&&drag.started){drag.ghost.remove();drag.marker.remove();$('#trash').classList.remove('show','hot');$('#scene').style.overflowY='';render()}drag=null});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.item'))e.preventDefault()});
-function removeItem(id){const f=findItem(id);if(!f)return;f.shelf.items.splice(f.index,1);save();render();toast(f.item.type==='book'?`«${f.item.title}» quitado`:'Objeto quitado',()=>{f.shelf.items.splice(f.index,0,f.item);save();render()})}
+function removeItem(id){const f=findItem(id);if(!f)return;f.shelf.items.splice(f.index,1);toTrash([f.item]);save();render();toast(f.item.type==='book'?`«${f.item.title}» quitado`:'Objeto quitado',()=>{f.shelf.items.splice(f.index,0,f.item);outTrash([f.item]);save();render()})}
+/* papelera: los libros quitados se guardan con sus notas y fotos para poder recuperarlos (Perfil → Recuperar libros) */
+function toTrash(items){S.trash=[...items.filter(i=>i.type==='book'),...(S.trash||[])].slice(0,200)}
+function outTrash(items){const ids=new Set(items.map(i=>i.id));S.trash=(S.trash||[]).filter(b=>!ids.has(b.id))}
 
 /* ======================= hojas ======================= */
 function openSheet(html,opts={}){openSheet.t=Date.now();document.body.classList.add('sheet-open');const sh=$('#sheet');sh.classList.toggle('tall',!!opts.tall);sh.innerHTML='<div class="grab"></div>'+html;$('#ov').classList.add('open');$('#ov').classList.toggle('clear',!!opts.clear);sh.scrollTop=0;return sh}
@@ -1748,9 +1751,10 @@ function openStyle(){
       <label class="lbl">Copia de seguridad</label><div class="act" style="margin-top:0"><button class="btn" id="gx">⬇️ Exportar</button><button class="btn" id="gi">⬆️ Importar</button><button class="btn dng" id="gr">Empezar de cero</button></div>
       <p class="hint">Tus libros se guardan en este móvil. Exporta de vez en cuando para tener una copia o para pasarlos a otro dispositivo.</p>`;
       $('#gt',P).oninput=e=>{s.title=e.target.value;save();applyLook()};$('#gx',P).onclick=exportJSON;$('#gi',P).onclick=()=>$('#jsonIn').click();
-      $('#gr',P).onclick=()=>{const old=JSON.stringify(S);S.shelves=[{id:uid(),locked:false,items:[]},{id:uid(),locked:false,items:[]},{id:uid(),locked:false,items:[]},{id:uid(),locked:false,items:[]}];save();render();closeSheet();toast('Estantería vaciada',()=>{S=JSON.parse(old);save();render()})}}};
+      $('#gr',P).onclick=()=>{const old=JSON.stringify(S);toTrash(allBooks());S.shelves=[{id:uid(),locked:false,items:[]},{id:uid(),locked:false,items:[]},{id:uid(),locked:false,items:[]},{id:uid(),locked:false,items:[]}];save();render();closeSheet();toast('Estantería vaciada',()=>{S=JSON.parse(old);save();render()})}}};
   $('#stt',sh).onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;$$('#stt button',sh).forEach(x=>x.classList.toggle('sel',x===b));draw()};draw()}
 async function exportJSON(){const keys=new Set();forItems(it=>{Object.values(it.imgs||{}).forEach(v=>v&&v.startsWith('img-')&&keys.add(v));if(it.img&&it.img.startsWith('img-'))keys.add(it.img)});
+  trashImgs().forEach(v=>keys.add(v));
   const imgs={};for(const k of keys)imgs[k]=await Store.getImg(k);const blob=new Blob([JSON.stringify({app:'mi-estanteria',state:S,imgs})],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`mi-estanteria-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove()}
 $('#jsonIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const st=normalize(j.state||j);if(!st)throw 0;
@@ -2049,21 +2053,23 @@ const SAGAS6=[
   ['La roca del adiós',TADW,'g',23,4.4,'#4a3a2a','Añoranzas y pesares',2,['La roca del adios','Stone of Farewell']],
   ['A través del nido de ghants',TADW,'g',23,4.2,'#2a4a3a','Añoranzas y pesares',3,['A traves del nido de ghants']],
   ['La Torre del Ángel Verde',TADW,'g',23,4.6,'#1f4a2f','Añoranzas y pesares',4,['La torre del angel verde','To Green Angel Tower']],{deco:'vela'}]];
-function addSagas5(L){L=L||SAGAS5;
+function sagaBook(e,o){
   const KEEP=['status','rating','review','notes','desc','descOwn','avgRating','ratingsCount','ratingSrc','publisher','year','pages','isbn','genre','infoTried','added','readAt','log','progress','pagesApprox'];
+  const [t,a,k,h,d,c,saga,n]=e;
+  const ln=a.split(' '),last=ln.slice(-1)[0];
+  const b=newBook({title:t,author:a,h,t:d,w:Math.round(h*.66*10)/10,color:c,text:'',locked:true,font:'clasica',binding:'blanda',
+    finish:k==='g'?'papel':'brillo',style:k==='g'?'rotulo':'liso',mode:k==='c'?'cover':'spine',dir:'up',imgs:{},autoCover:true,spineArt:false,saga,sagaN:String(n)});
+  if(k==='g'){b.caps=false;b.italic=false;b.authorPos='b';b.spineAuthor=last+',\n'+ln.slice(0,-1).join(' ')}
+  if(o){KEEP.forEach(f=>{if(o[f]!==undefined&&o[f]!==''&&o[f]!==0)b[f]=o[f]});if(o.imgs){b.imgs=Object.assign({},o.imgs);if(b.imgs.cover)b.autoCover=false}}
+  return b}
+function addSagas5(L){L=L||SAGAS5;
   const keys=new Map();L.flat().forEach(e=>{if(Array.isArray(e))[e[0],...e[8]].forEach(n=>keys.set(normT5(n),e[0]))});
   const prev={};// libros que ya tenías de estas sagas: se recolocan conservando tus datos
   S.shelves.forEach(s=>{s.items=s.items.filter(it=>{if(it.type!=='book')return true;const k=keys.get(normT5(it.title));if(!k)return true;if(!prev[k])prev[k]=it;return false})});
   const lastBook=S.shelves.reduce((a,s,i)=>s.items.some(x=>x.type==='book')?i:a,-1);
   const rows=L.map(row=>({id:uid(),locked:false,items:row.map(e=>{
     if(!Array.isArray(e))return D(e.deco);
-    const [t,a,k,h,d,c,saga,n]=e,o=prev[t];
-    const ln=a.split(' '),last=ln.slice(-1)[0];
-    const b=newBook({title:t,author:a,h,t:d,w:Math.round(h*.66*10)/10,color:c,text:'',locked:true,font:'clasica',binding:'blanda',
-      finish:k==='g'?'papel':'brillo',style:k==='g'?'rotulo':'liso',mode:k==='c'?'cover':'spine',dir:'up',imgs:{},autoCover:true,spineArt:false,saga,sagaN:String(n)});
-    if(k==='g'){b.caps=false;b.italic=false;b.authorPos='b';b.spineAuthor=last+',\n'+ln.slice(0,-1).join(' ')}
-    if(o){KEEP.forEach(f=>{if(o[f]!==undefined&&o[f]!==''&&o[f]!==0)b[f]=o[f]});if(o.imgs){b.imgs=Object.assign({},o.imgs);if(b.imgs.cover)b.autoCover=false}}
-    return b})}));
+    return sagaBook(e,prev[e[0]])})}));
   S.shelves.splice(lastBook+1,0,...rows);
   return rows.reduce((a,r)=>a+r.items.filter(x=>x.type==='book').length,0)}
 /* repone los libros de tu lista que falten (sin tocar el resto) */
@@ -2076,6 +2082,49 @@ function restoreMissing(){const L=t=>(t||'').toLowerCase();const have=new Set(al
       let at=0;for(let j=k-1;j>=0;j--){const ix=shelf.items.findIndex(x=>L(x.title)===L(row[j].t));if(ix>=0){at=ix+1;break}}
       shelf.items.splice(at,0,nb);have.add(L(e.t));n++})});
   return n}
+/* v3-14: recuperar libros. Compara la estantería con la lista completa y con la papelera; solo añade, nunca toca lo que hay */
+const trashImgs=()=>(S.trash||[]).flatMap(b=>Object.values(b.imgs||{})).filter(v=>v&&v.startsWith('img-'));
+function missingBooks(){
+  const norm=normT5,have=new Set(allBooks().map(b=>norm(b.title)));const rows=[];
+  buildMyLibrary2([]).forEach(sh=>rows.push(sh.items.filter(x=>x.type==='book').map(b=>({b,names:[b.title,b.spineText||'',...b.title.split(':')].map(norm).filter(Boolean)}))));
+  [...SAGAS5,...SAGAS6].forEach(row=>rows.push(row.filter(Array.isArray).map(e=>({b:sagaBook(e),names:[e[0],...e[8]].map(norm)}))));
+  const trash=S.trash||[],used=new Set(),out=[];
+  rows.forEach(row=>row.forEach(x=>{if(x.names.some(n=>have.has(n)))return;
+    const t=trash.find(b=>x.names.includes(norm(b.title)));if(t){x.b=t;x.trash=true;used.add(t.id)}else applyInfo(x.b);out.push(x)}));
+  trash.forEach(b=>{if(!used.has(b.id)&&!findItem(b.id))out.push({b,own:true,trash:true,names:[norm(b.title)]})});
+  return{rows,out}}
+const itemCm=i=>i.type!=='book'?(((DECOS[i.kind]||{}).h||10)*.6*(i.scale||1)):i.mode==='cover'?i.w+i.t*.4:i.mode==='lying'?i.h:i.t;
+async function recoverBooks(M,picked){
+  const find=x=>{for(const s of S.shelves){const i=s.items.findIndex(b=>b.type==='book'&&x.names.includes(normT5(b.title)));if(i>=0)return{s,i}}return null};
+  const fits=(s,L)=>[...s.items,...L].reduce((a,i)=>a+itemCm(i),0)<=(S.settings.shelfW||62);
+  const flat=M.rows.flat(),set=new Set(picked);
+  for(const row of M.rows)for(let k=0;k<row.length;k++){if(!set.has(row[k]))continue;
+    const run=[row[k]],f=k;while(k+1<row.length&&set.has(row[k+1]))run.push(row[++k]);const L=run.map(x=>x.b);
+    let p=null,after=true;
+    for(let j=f-1;j>=0&&!p;j--)p=find(row[j]);
+    if(!p){after=false;for(let j=k+1;j<row.length&&!p;j++)p=find(row[j])}
+    if(p&&fits(p.s,L)){p.s.items.splice(p.i+(after?1:0),0,...L);continue}
+    if(!p){const a=flat.indexOf(run[0]),z=flat.indexOf(run[run.length-1]);after=false;
+      for(let j=z+1;j<flat.length&&!p;j++)p=find(flat[j]);
+      if(!p){after=true;for(let j=a-1;j>=0&&!p;j--)p=find(flat[j])}}
+    const at=p?S.shelves.indexOf(p.s)+(after?1:0):S.shelves.length;S.shelves.splice(at,0,{id:uid(),locked:false,items:L})}
+  const own=picked.filter(x=>x.own).map(x=>x.b);if(own.length)S.shelves.push({id:uid(),locked:false,items:own});
+  outTrash(picked.map(x=>x.b));await preloadImgs();save();render()}
+async function openRecover(auto){
+  await Promise.all(trashImgs().map(k=>Store.getImg(k)));
+  const M=missingBooks(),L=M.out;
+  if(!L.length)return toast(auto?`No falta ninguno: tienes ${allBooks().length} libros`:'No falta ningún libro');
+  const sh=openSheet(`<h2>${L.length===1?'Falta 1 libro':`Faltan ${L.length} libros`}</h2>
+    <p class="hint">Desmarca los que hayas quitado tú a propósito. El resto de tu estantería no se toca.</p>
+    <div class="blist" id="rcL">${L.map((x,i)=>`<label class="brow" style="cursor:pointer"><input type="checkbox" data-i="${i}" ${auto||!x.trash?'checked':''} style="width:22px;height:22px;flex:0 0 auto">${thumb(x.b)}<div class="bt"><b>${esc(x.b.title)}</b><small>${esc(x.b.author)}${x.trash?' · quitado, con tus notas':''}</small></div></label>`).join('')}</div>
+    <div class="act" style="position:sticky;bottom:0"><button class="btn" id="rcN">Ahora no</button><button class="btn pri grow" id="rcY">Recuperar</button></div>`,{tall:true});
+  const boxes=()=>$$('#rcL input',sh).filter(c=>c.checked),lab=()=>{const n=boxes().length;$('#rcY',sh).textContent=n?`Recuperar ${n}`:'Recuperar';$('#rcY',sh).disabled=!n};lab();
+  $('#rcL',sh).onchange=lab;
+  $('#rcN',sh).onclick=()=>{closeSheet();if(auto)toast('Los tienes en Perfil → Recuperar libros')};
+  $('#rcY',sh).onclick=async()=>{const P=boxes().map(c=>L[+c.dataset.i]);if(!P.length)return;const old=JSON.stringify(S);$('#rcY',sh).disabled=true;
+    await recoverBooks(M,P);closeSheet();refreshPage();setTimeout(autoCovers,1500);
+    const el=$(`.item[data-id="${P[0].b.id}"]`);if(el&&page==='biblioteca')el.scrollIntoView({block:'center'});
+    toast(P.length===1?'1 libro recuperado':`${P.length} libros recuperados`,()=>{S=JSON.parse(old);save();render();refreshPage()})}}
 function buildMyLibrary(){
   return MY_LIBRARY.map(sh=>({id:uid(),locked:false,items:[
     ...sh.books.map(([title,author,m,color,text,h,t,art,font])=>newBook({title,author,color,text,h,t,w:Math.round(h*.66*10)/10,mode:m==='c'?'cover':'spine',
@@ -2267,19 +2316,19 @@ function pageStats(pg){const all=allBooks(),read=all.filter(b=>b.status==='leido
      <p>📏 Puestos en fila, tus libros ocupan <b>${(cm/100).toFixed(2).replace('.',',')} m</b> de estantería.</p>
      ${tallest?`<p>🗼 El más alto es <b>${esc(tallest.title)}</b> (${fmt(tallest.h)} cm).</p>`:''}
      <p>📚 Tienes <b>${new Set(all.map(b=>b.author).filter(Boolean)).size}</b> autores distintos${all.some(b=>b.saga)?` y <b>${new Set(all.map(b=>b.saga).filter(Boolean)).size}</b> sagas`:''}.</p></div></section>`}
-const APP_VER='3-13';
+const APP_VER='3-14';
 function pageProfile(pg){const s=S.settings;
   pg.innerHTML=`<div class="phead"><h1>Perfil</h1><div class="sub">Tus ajustes · versión ${APP_VER}</div></div>
    <section class="form"><label class="lbl">Tu nombre</label><input type="text" id="pfN" value="${esc(s.name||'')}" placeholder="Cómo quieres que te salude">
    <label class="lbl">Nombre de la biblioteca</label><input type="text" id="pfT" value="${esc(s.title||'')}">
    <label class="lbl">Reto de lectura de este año</label><div class="ruler"><div class="val"><span id="pfGv">${s.goal||12}</span><small>libros</small></div><input type="range" id="pfG" min="1" max="100" value="${s.goal||12}"></div></section>
    <section><h3>Estantería</h3><div class="menu">
-     <button id="pfE">Editar la estantería <span>✏️</span></button><button id="pfS">Temas, pared y balda <span>🎨</span></button><button id="pfX">Exportar copia de seguridad <span>⬇️</span></button><button id="pfI">Importar copia <span>⬆️</span></button></div></section>
+     <button id="pfE">Editar la estantería <span>✏️</span></button><button id="pfS">Temas, pared y balda <span>🎨</span></button><button id="pfX">Exportar copia de seguridad <span>⬇️</span></button><button id="pfI">Importar copia <span>⬆️</span></button><button id="pfR">Recuperar libros <span>📚</span></button></div></section>
    <p class="hint" style="text-align:center;margin-top:20px">Tus datos se guardan solo en este móvil. Haz una copia de vez en cuando.</p>`;
   $('#pfN',pg).oninput=e=>{s.name=e.target.value;save()};$('#pfT',pg).oninput=e=>{s.title=e.target.value;save();applyLook()};
   $('#pfG',pg).oninput=e=>{s.goal=+e.target.value;$('#pfGv',pg).textContent=s.goal;save()};
   $('#pfE',pg).onclick=()=>{goPage('biblioteca');setEditing(true)};$('#pfS',pg).onclick=()=>{goPage('biblioteca');setEditing(true);$('#dock [data-tool=style]').click()};
-  $('#pfX',pg).onclick=exportJSON;$('#pfI',pg).onclick=()=>$('#jsonIn').click()}
+  $('#pfR',pg).onclick=()=>openRecover();$('#pfX',pg).onclick=exportJSON;$('#pfI',pg).onclick=()=>$('#jsonIn').click()}
 
 
 /* ======================= diario de lectura ======================= */
@@ -2368,6 +2417,7 @@ let rT;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{const 
      if(MP[k].f==='cover'&&b.imgs.cover==='mp:'+k)b.autoCover=false})}
   allBooks().forEach(b=>{if(b.title==='(Título por confirmar)'&&/Cerezo/.test(b.author)){b.title='Imperio en llamas';b.autoCover=true;delete b.imgs.cover}});
   await preloadImgs();buildNav();render();save();
+  if(!S.settings.myLib7){const go=()=>{if(anyLayer())return setTimeout(go,3000);S.settings.myLib7=true;save();openRecover(true)};setTimeout(go,3200)}
   setTimeout(autoCovers,6500);
   $('#loading').remove();
   if(document.fonts)document.fonts.ready.then(()=>render());
